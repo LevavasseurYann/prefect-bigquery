@@ -1,0 +1,68 @@
+# ============================================================================
+# Project metadata + tooling configuration.
+#
+# `hr_pipeline` is a small, importable Python package (src/ layout) holding the
+# reusable logic the flows orchestrate: warehouse access, ingestion and data
+# quality. Keeping it out of flows/ makes it unit-testable WITHOUT Prefect.
+# ============================================================================
+
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hr-pipeline"
+version = "1.0.0"
+description = "Reusable orchestration library for the prefect-bigquery HR data platform."
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "MIT" }
+authors = [{ name = "Yann Levavasseur" }]
+keywords = ["prefect", "dbt", "bigquery", "duckdb", "data-engineering"]
+
+dependencies = [
+    "duckdb>=1.5.0",
+    "pandas>=2.1.0",
+    "pyarrow>=20.0.0",
+    "prefect>=3.0,<4.0",
+    "dbt-core>=1.11,<2.0",
+    "dbt-duckdb>=1.10,<2.0",
+]
+
+[project.optional-dependencies]
+bigquery = ["google-cloud-bigquery>=3.25.0", "pandas-gbq>=0.23.0", "dbt-bigquery>=1.11,<2.0"]
+dev = ["pytest>=8.0", "pytest-cov>=5.0", "ruff==0.8.4", "mypy>=1.11", "pre-commit>=4.0"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "flows", "tests", "scripts"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"flows/*" = ["E402"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["hr_pipeline", "flows"]
+
+[tool.mypy]
+python_version = "3.12"
+packages = ["hr_pipeline"]
+ignore_missing_imports = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+disallow_untyped_defs = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra -q --strict-markers"
+pythonpath = ["src", "."]
+markers = [
+    "integration: tests that require Prefect test harness or a live DuckDB warehouse",
+]
+filterwarnings = ["ignore::DeprecationWarning"]

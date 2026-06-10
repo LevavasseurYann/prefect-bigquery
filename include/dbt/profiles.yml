@@ -1,0 +1,20 @@
+hr_analytics:
+  target: "{{ env_var('DBT_TARGET', 'dev') }}"
+
+  outputs:
+
+    dev:
+      type: duckdb
+      path: "{{ env_var('DUCKDB_PATH', '/opt/prefect/include/data/warehouse.duckdb') }}"
+      schema: main
+      threads: 1
+
+    prod:
+      type: bigquery
+      method: service-account
+      project: "{{ env_var('GCP_PROJECT', 'set-me-in-production') }}"
+      dataset: "{{ env_var('BQ_DATASET_ANALYTICS', 'hr_analytics') }}"
+      keyfile: "{{ env_var('GOOGLE_APPLICATION_CREDENTIALS', '/dev/null') }}"
+      location: "{{ env_var('BQ_LOCATION', 'EU') }}"
+      threads: 4
+      timeout_seconds: 600

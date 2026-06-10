@@ -1,0 +1,66 @@
+# ============================================================================
+# Local Prefect cluster — Prefect Server + Process Worker.
+#
+# Architecture:
+#   prefect-server  → Prefect API + UI + built-in Scheduler (port 4200)
+#   prefect-worker  → Process worker: executes flow runs as subprocesses
+#                     (Prefect equivalent of Airflow's CeleryExecutor worker)
+#
+# Start:  docker compose up -d
+# UI:     http://localhost:4200
+#
+# First-time setup (after `docker compose up -d`):
+#   docker compose exec prefect-worker \
+#     prefect work-pool create hr-process-pool --type process
+#   docker compose exec prefect-worker \
+#     prefect deploy --all
+# ============================================================================
+services:
+
+  prefect-server:
+    image: prefecthq/prefect:3-latest
+    command: prefect server start --host 0.0.0.0
+    ports:
+      - "4200:4200"
+    environment:
+      PREFECT_HOME: /prefect
+    volumes:
+      - prefect-data:/prefect
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >
+          python -c
+          "import urllib.request; urllib.request.urlopen('http://localhost:4200/api/health')"
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+
+  prefect-worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    image: prefect-bigquery-worker:latest
+    command: >
+      sh -c "prefect work-pool create hr-process-pool --type process 2>/dev/null || true
+             && prefect worker start --pool hr-process-pool"
+    environment:
+      PREFECT_API_URL: http://prefect-server:4200/api
+      HR_ENV: ${HR_ENV:-local}
+      DUCKDB_PATH: /opt/prefect/include/data/warehouse.duckdb
+      HR_RAW_DATA_DIR: /opt/prefect/include/data/raw
+      DBT_PROJECT_DIR: /opt/prefect/include/dbt
+      DBT_PROFILES_DIR: /opt/prefect/include/dbt
+      GCP_PROJECT: ${GCP_PROJECT:-}
+      BQ_LOCATION: ${BQ_LOCATION:-EU}
+    volumes:
+      - ./include/data:/opt/prefect/include/data
+    depends_on:
+      prefect-server:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  prefect-data:

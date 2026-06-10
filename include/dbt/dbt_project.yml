@@ -1,0 +1,51 @@
+# ============================================================================
+# hr_analytics — embedded dbt project.
+# ============================================================================
+name: 'hr_analytics'
+version: '1.0.0'
+config-version: 2
+require-dbt-version: ">=1.9.0"
+
+profile: 'hr_analytics'
+
+model-paths:    ["models"]
+seed-paths:     ["seeds"]
+test-paths:     ["tests"]
+macro-paths:    ["macros"]
+snapshot-paths: ["snapshots"]
+
+target-path: "target"
+clean-targets:
+  - "target"
+  - "dbt_packages"
+  - "logs"
+
+query-comment:
+  comment: "app=prefect-bigquery invocation={{ invocation_id }} target={{ target.name }}"
+  append: true
+
+vars:
+  active_employee_salary_floor: 0
+
+models:
+  hr_analytics:
+    staging:
+      +materialized: view
+      +schema: staging
+      +tags: ['staging']
+    intermediate:
+      +materialized: ephemeral
+      +tags: ['intermediate']
+    marts:
+      +materialized: table
+      +schema: marts
+      +tags: ['marts']
+
+seeds:
+  hr_analytics:
+    +schema: seed
+    +quote_columns: false
+
+snapshots:
+  hr_analytics:
+    +target_schema: snapshots

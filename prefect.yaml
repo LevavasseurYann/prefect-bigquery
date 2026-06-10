@@ -1,0 +1,65 @@
+# ============================================================================
+# Prefect Deployments — defines schedules for the 4 HR pipeline flows.
+#
+# Register all deployments:
+#   prefect deploy --all
+#
+# The `pull` step tells the worker where to find the code inside its container.
+# ============================================================================
+name: prefect-bigquery
+prefect-version: "3.x"
+
+build: null   # image pre-built by `docker compose build`
+push: null    # no registry push for local dev
+
+pull:
+  - prefect.deployments.steps.set_working_directory:
+      directory: /opt/prefect
+
+# Shared work pool configuration
+definitions:
+  work_pool: &default_pool
+    name: hr-process-pool
+    work_queue_name: default
+
+deployments:
+
+  - name: ingest-hr-daily
+    version: "1.0"
+    entrypoint: flows/ingest_hr.py:ingest_hr_flow
+    description: "Extract regional HR CSV extracts and load raw_hr.employees."
+    tags: ["hr", "ingestion"]
+    work_pool: *default_pool
+    schedule:
+      cron: "0 6 * * *"
+      timezone: "UTC"
+
+  - name: transform-hr-dbt
+    version: "1.0"
+    entrypoint: flows/transform_hr.py:transform_hr_flow
+    description: "Run dbt build on the embedded HR analytics project."
+    tags: ["hr", "transform"]
+    work_pool: *default_pool
+    schedule:
+      cron: "30 6 * * *"
+      timezone: "UTC"
+
+  - name: quality-hr-marts
+    version: "1.0"
+    entrypoint: flows/quality_hr.py:quality_hr_flow
+    description: "Run HR marts quality checks and publish Artifacts."
+    tags: ["hr", "quality"]
+    work_pool: *default_pool
+    schedule:
+      cron: "0 8 * * *"
+      timezone: "UTC"
+
+  - name: platform-maintenance
+    version: "1.0"
+    entrypoint: flows/maintenance.py:maintenance_flow
+    description: "Weekly housekeeping: clean staging zone, log warehouse state."
+    tags: ["hr", "maintenance"]
+    work_pool: *default_pool
+    schedule:
+      cron: "0 2 * * 0"
+      timezone: "UTC"

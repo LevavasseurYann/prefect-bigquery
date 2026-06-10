@@ -1,0 +1,43 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+.env
+
+# uv
+.uv/
+
+# Prefect
+.prefect/
+
+# DuckDB
+*.duckdb
+*.duckdb.wal
+
+# dbt
+include/dbt/target/
+include/dbt/logs/
+include/dbt/dbt_packages/
+include/dbt/.user.yml
+
+# Staging data (Parquet landing zone — ephemeral, not versionned)
+include/data/_staging/
+
+# Testing & coverage
+.pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Build artefacts
+dist/
+build/
+*.egg-info/
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
